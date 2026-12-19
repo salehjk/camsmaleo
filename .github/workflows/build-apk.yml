@@ -1,0 +1,74 @@
+name: Build APK Camsmaleo (Otomatis)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode proyek dari repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Siapkan Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          build-root-directory: android
+
+      - name: Build APK Release ukuran kecil (R8 shrink)
+        working-directory: android
+        run: gradle assembleRelease --no-daemon
+
+      - name: Tandatangani APK agar langsung bisa diinstal di HP Android
+        working-directory: android
+        run: |
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
+          SIGNED_APK="app/build/outputs/apk/release/Camsmaleo-release-signed.apk"
+
+          keytool -genkeypair -v \
+            -keystore camsmaleo-temp.jks \
+            -storetype JKS \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -alias camsmaleo \
+            -storepass camsmaleo123 \
+            -keypass camsmaleo123 \
+            -dname "CN=Camsmaleo, OU=Mobile, O=guruceo, L=Manado, ST=SulawesiUtara, C=ID"
+
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks camsmaleo-temp.jks \
+            --ks-key-alias camsmaleo \
+            --ks-pass pass:camsmaleo123 \
+            --key-pass pass:camsmaleo123 \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+
+          "$BUILD_TOOLS_DIR/apksigner" verify "$SIGNED_APK"
+          ls -lh "$SIGNED_APK"
+
+      - name: Simpan file APK untuk diunduh
+        uses: actions/upload-artifact@v4
+        with:
+          name: Camsmaleo-APK-Siap-Instal
+          path: android/app/build/outputs/apk/release/Camsmaleo-release-signed.apk
+          retention-days: 30

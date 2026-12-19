@@ -1,0 +1,6 @@
+{
+  "name": "Camsmaleo",
+  "description": "Scan Cepat · Bersih · Tanpa Watermark — Pemindai dokumen lokal offline-first dengan Magic Color, ekspor PDF A4/F4 tanpa watermark, dan proyek Android Studio Kotlin/Compose lengkap.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
