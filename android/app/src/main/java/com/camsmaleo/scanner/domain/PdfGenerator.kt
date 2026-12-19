@@ -35,7 +35,7 @@ object PdfGenerator {
 
         val pdfDocument = PdfDocument()
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        val safeName = title.replace(Regex("[^a-zA-Z0-9._\- ]"), "_").ifBlank { "Camsmaleo_Doc" }
+        val safeName = title.replace(Regex("[^a-zA-Z0-9._ -]"), "_").ifBlank { "Camsmaleo_Doc" }
         val exportDir = File(context.filesDir, "exports").apply { mkdirs() }
         val outFile = File(exportDir, "$safeName.pdf")
         var writtenPages = 0

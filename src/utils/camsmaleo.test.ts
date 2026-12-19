@@ -253,10 +253,11 @@ test('Generated Android Studio project passes static Kotlin, Gradle, ProGuard, a
       );
     }
 
-    // No unfinished placeholder stub comments
+    // No unfinished placeholder stub comments or illegal Kotlin escapes
     assert.ok(!file.content.includes('/* Bagikan PDF */'), `Unwired stub in ${file.path}`);
     assert.ok(!file.content.includes('/* Gabung PDF */'), `Unwired stub in ${file.path}`);
     assert.ok(!file.content.includes('/* Proses halaman'), `Unwired stub in ${file.path}`);
+    assert.ok(!file.content.includes('\\-'), `Illegal Kotlin escape \\- in ${file.path}`);
   }
 
   // MainActivity must register preview and grid routes

@@ -206,9 +206,13 @@ kotlin.code.style=official
     content: `# Keep Room Database entities & DAO
 -keep class com.camsmaleo.scanner.data.local.** { *; }
 
-# Keep Google ML Kit Document Scanner classes
+# Keep Google ML Kit Document Scanner & Play Services classes
 -keep class com.google.mlkit.vision.documentscanner.** { *; }
--dontwarn com.google.mlkit.vision.documentscanner.**
+-dontwarn com.google.mlkit.**
+-dontwarn com.google.android.gms.**
+-dontwarn javax.annotation.**
+-dontwarn org.slf4j.**
+-dontwarn kotlin.annotations.**
 `,
   },
   {
@@ -798,7 +802,7 @@ object PdfGenerator {
 
         val pdfDocument = PdfDocument()
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        val safeName = title.replace(Regex("[^a-zA-Z0-9._\\- ]"), "_").ifBlank { "Camsmaleo_Doc" }
+        val safeName = title.replace(Regex("[^a-zA-Z0-9._ -]"), "_").ifBlank { "Camsmaleo_Doc" }
         val exportDir = File(context.filesDir, "exports").apply { mkdirs() }
         val outFile = File(exportDir, "$safeName.pdf")
         var writtenPages = 0
