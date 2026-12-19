@@ -1471,42 +1471,55 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Siapkan Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Siapkan Android SDK 35 (bawaan runner)
+        run: |
+          SDK_DIR="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          fi
 
-      - name: Siapkan Gradle 8.11
+      - name: Siapkan Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
       - name: Build APK Release (ukuran kecil + R8 shrink)
-        run: gradle assembleRelease
+        run: gradle assembleRelease --no-daemon
 
       - name: Tandatangani APK agar bisa langsung diinstal di HP Android
         run: |
-          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          SDK_DIR="\${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ -d "$SDK_DIR/build-tools/35.0.0" ]; then
+            BUILD_TOOLS_DIR="$SDK_DIR/build-tools/35.0.0"
+          else
+            BUILD_TOOLS_DIR=$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)
+          fi
           UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
           ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
           SIGNED_APK="app/build/outputs/apk/release/Camsmaleo-release-signed.apk"
 
-          keytool -genkeypair -v \
-            -keystore camsmaleo-temp.jks \
-            -storetype JKS \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -alias camsmaleo \
-            -storepass camsmaleo123 \
-            -keypass camsmaleo123 \
+          keytool -genkeypair -v \\
+            -keystore camsmaleo-temp.jks \\
+            -storetype JKS \\
+            -keyalg RSA \\
+            -keysize 2048 \\
+            -validity 10000 \\
+            -alias camsmaleo \\
+            -storepass camsmaleo123 \\
+            -keypass camsmaleo123 \\
             -dname "CN=Camsmaleo, OU=Mobile, O=guruceo, L=Manado, ST=SulawesiUtara, C=ID"
 
           "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
-          "$BUILD_TOOLS_DIR/apksigner" sign \
-            --ks camsmaleo-temp.jks \
-            --ks-key-alias camsmaleo \
-            --ks-pass pass:camsmaleo123 \
-            --key-pass pass:camsmaleo123 \
-            --out "$SIGNED_APK" \
+          "$BUILD_TOOLS_DIR/apksigner" sign \\
+            --ks camsmaleo-temp.jks \\
+            --ks-key-alias camsmaleo \\
+            --ks-pass pass:camsmaleo123 \\
+            --key-pass pass:camsmaleo123 \\
+            --out "$SIGNED_APK" \\
             "$ALIGNED_APK"
 
           "$BUILD_TOOLS_DIR/apksigner" verify "$SIGNED_APK"
